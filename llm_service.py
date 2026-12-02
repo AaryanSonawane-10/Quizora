@@ -20,7 +20,7 @@ Rules:
   write fewer rather than inventing facts.
 - Each question must be self-contained.
 - Cover different parts of the evidence.
-- Mix recall, understanding and application questions.
+- {difficulty_instruction}
 - Each question has exactly four plausible, distinct options.
 - Exactly one answer must be correct.
 - "correct_answer" must repeat one option exactly.
@@ -29,6 +29,13 @@ Rules:
 Reply with JSON only, without commentary or code fences, in this shape:
 {{"questions": [{{"question": "...", "options": ["...", "...", "...", "..."], "correct_answer": "...", "explanation": "..."}}]}}
 """
+
+DIFFICULTY_INSTRUCTIONS = {
+    "mixed": "Mix recall, understanding and application questions across easy, medium and hard difficulty.",
+    "easy": "Focus on foundational recall and clear definitions directly stated in the notes.",
+    "medium": "Focus on conceptual understanding, relationships and cause-and-effect in the notes.",
+    "hard": "Focus on analysis, multi-step reasoning, comparisons and subtle distinctions with close distractors.",
+}
 
 
 def _extract_json(text: str):
@@ -92,7 +99,8 @@ def generate_mcqs(
     evidence: str,
     num_questions: int,
     api_key: str,
-    model_name: str
+    model_name: str,
+    difficulty: str = "mixed",
 ) -> List[MCQ]:
 
     try:
@@ -107,9 +115,13 @@ def generate_mcqs(
 
     # AI Studio may provide model names with a "models/" prefix.
     model = model_name.removeprefix("models/").strip()
+    diff_key = difficulty if difficulty in DIFFICULTY_INSTRUCTIONS else "mixed"
 
     prompt = (
-        SYSTEM_PROMPT.format(n=num_questions)
+        SYSTEM_PROMPT.format(
+            n=num_questions,
+            difficulty_instruction=DIFFICULTY_INSTRUCTIONS[diff_key],
+        )
         + "\n\nRetrieved evidence:\n\n"
         + evidence
     )
@@ -180,7 +192,7 @@ def classify_error(exc: Exception, model_name: str) -> AppError:
     ):
         return AppError(
             "auth_failed",
-            "Gemini rejected the API key. Check GOOGLE_API_KEY in Render.",
+            "Gemini rejected the API key. Check GOOGLE_API_KEY in your .env file or environment settings.",
             401,
         )
 
@@ -188,7 +200,7 @@ def classify_error(exc: Exception, model_name: str) -> AppError:
         return AppError(
             "model_not_found",
             f"The model '{model_name}' isn't available for this key. "
-            "Check GEMINI_MODEL in Render.",
+            "Check GEMINI_MODEL in your .env file or environment settings.",
             400,
         )
 

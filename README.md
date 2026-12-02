@@ -41,6 +41,7 @@ No API key yet? Set `DEMO_MODE=1` in `.env` to try the interface. Demo mode buil
 | --- | --- |
 | `file` or `text` | The notes: an uploaded .pdf/.txt, or pasted text |
 | `num_questions` | 1 to 10 (default 5) |
+| `difficulty` | `mixed` (default), `easy`, `medium`, or `hard` |
 | `topic` | Optional focus topic |
 | `allow_web` | `1` or `0`: allow web search when notes fall short |
 | `max_web_results` | 1 to 5 |

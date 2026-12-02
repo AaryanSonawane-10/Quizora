@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
 
 from errors import AppError
-from pipeline import MAX_INPUT_CHARS, generate_quiz
+from pipeline import MAX_INPUT_CHARS, MIN_NOTES_CHARS, generate_quiz
 from text_extraction import extract_text
 
 load_dotenv()
@@ -72,6 +72,7 @@ def config():
             "demo_mode": _flag(_env("DEMO_MODE")),
             "model": _env("GEMINI_MODEL", "gemini-2.5-flash"),
             "max_input_chars": MAX_INPUT_CHARS,
+            "min_notes_chars": MIN_NOTES_CHARS,
             "max_upload_mb": MAX_UPLOAD_BYTES // (1024 * 1024),
         }
     )
@@ -98,6 +99,7 @@ def generate():
         allow_web=_flag(form.get("allow_web"), True),
         max_web_results=_int(form.get("max_web_results"), 3, 1, 5),
         topic=(form.get("topic") or "").strip()[:200],
+        difficulty=(form.get("difficulty") or "mixed").strip().lower(),
         api_key=_env("GOOGLE_API_KEY"),
         model_name=_env("GEMINI_MODEL", "gemini-2.5-flash"),
         demo=_flag(_env("DEMO_MODE")),

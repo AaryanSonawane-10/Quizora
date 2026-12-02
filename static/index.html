@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Notes to MCQs</title>
-  <meta name="description" content="Turn study notes into multiple-choice questions, each rated for difficulty and quality.">
+  <title>Notes to MCQs — AI Quiz Studio</title>
+  <meta name="description" content="Turn study notes into multiple-choice questions, each rated for difficulty and quality with Corrective RAG and fuzzy-logic heuristics.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>
     // Apply the saved theme before first paint to avoid a flash.
@@ -21,105 +21,298 @@
   <a class="skip-link" href="#workspace">Skip to results</a>
 
   <header class="topbar">
-    <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-        <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" stroke-width="2"/>
-        <circle cx="14" cy="14" r="6" fill="currentColor"/>
-      </svg>
-      <span class="brand-name">Notes to MCQs</span>
-    </div>
-    <div class="topbar-actions">
-      <span id="modeBadge" class="mode-badge" hidden></span>
-      <button type="button" id="themeToggle" class="ghost-btn">Switch to dark theme</button>
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <rect x="2.5" y="2.5" width="23" height="23" rx="7" stroke="currentColor" stroke-width="2"/>
+            <circle cx="10.5" cy="11" r="2.6" fill="currentColor"/>
+            <path d="M15.5 11H20.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="10.5" cy="17.5" r="2.6" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M15.5 17.5H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <span class="brand-name">Notes to MCQs</span>
+          <span class="brand-tag">Corrective RAG &amp; Fuzzy Assessment</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="modeBadge" class="status-pill" hidden></span>
+        <button type="button" id="historyBtn" class="ghost-btn icon-btn" hidden>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 5v5l3.5 2M17 10a7 7 0 1 1-2.05-4.95" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>History</span>
+          <span id="historyCount" class="count-pill">0</span>
+        </button>
+        <button type="button" id="themeToggle" class="ghost-btn icon-btn" aria-label="Toggle color theme">
+          <svg id="themeIconSun" viewBox="0 0 20 20" fill="none" aria-hidden="true" hidden>
+            <circle cx="10" cy="10" r="3.5" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M10 2.5v1.8M10 15.7v1.8M2.5 10h1.8M15.7 10h1.8M4.7 4.7l1.3 1.3M14 14l1.3 1.3M15.3 4.7 14 6M6 14l-1.3 1.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M15.8 12.6A6.5 6.5 0 0 1 7.4 4.2a6.5 6.5 0 1 0 8.4 8.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          </svg>
+          <span id="themeLabel">Dark theme</span>
+        </button>
+      </div>
     </div>
   </header>
 
   <main class="layout">
     <aside class="sheet" aria-labelledby="sheetTitle">
       <form id="genForm" novalidate>
-        <h1 id="sheetTitle" class="sheet-title">Turn your notes into a practice quiz</h1>
+        <div class="sheet-head">
+          <h1 id="sheetTitle" class="sheet-title">Create practice quiz</h1>
+          <p class="sheet-sub">Upload study notes or paste text to generate grounded multiple-choice questions.</p>
+        </div>
 
         <div id="configWarning" class="callout callout-warn" role="status" hidden></div>
 
         <fieldset class="field-group">
-          <legend>Your notes</legend>
-
-          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-describedby="dropHint">
-            <input type="file" id="fileInput" accept=".pdf,.txt,application/pdf,text/plain" hidden>
-            <span class="dz-title">Drop a PDF or TXT file here</span>
-            <span class="dz-sub" id="dropHint">or <span class="link-like">browse your files</span> (up to 15 MB)</span>
+          <div class="legend-row">
+            <legend>Study material</legend>
+            <button type="button" id="loadSampleBtn" class="text-btn small-btn">Try sample notes</button>
           </div>
 
-          <div id="fileChip" class="file-chip" hidden>
-            <span class="file-name" id="fileName"></span>
-            <span class="file-size" id="fileSize"></span>
-            <button type="button" id="removeFile" class="text-btn" aria-label="Remove file">Remove</button>
+          <div class="segmented" role="tablist" aria-label="Note input method">
+            <button type="button" role="tab" id="inputTabFile" aria-selected="true" aria-controls="inputPanelFile">Upload file</button>
+            <button type="button" role="tab" id="inputTabPaste" aria-selected="false" aria-controls="inputPanelPaste" tabindex="-1">Paste text</button>
           </div>
 
-          <details class="paste" id="pasteBox">
-            <summary>Paste text instead</summary>
+          <div id="inputPanelFile" role="tabpanel" aria-labelledby="inputTabFile">
+            <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-describedby="dropHint">
+              <input type="file" id="fileInput" accept=".pdf,.txt,application/pdf,text/plain" hidden>
+              <span class="dz-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M12 15V5m0 0-4 4m4-4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M4 15.5v1.5A2.5 2.5 0 0 0 6.5 19.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="dz-title">Drop a PDF or TXT file here</span>
+              <span class="dz-sub" id="dropHint">or <span class="link-like">browse your device</span></span>
+              <span class="dz-badges" aria-hidden="true">
+                <span>PDF</span>
+                <span>TXT</span>
+                <span>Up to 15 MB</span>
+              </span>
+            </div>
+
+            <div id="fileChip" class="file-chip" hidden>
+              <span class="file-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M6 2.5h5.5L15.5 6.5V17a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M11 2.5v4h4" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <div class="file-meta">
+                <span class="file-name" id="fileName"></span>
+                <span class="file-size" id="fileSize"></span>
+              </div>
+              <button type="button" id="removeFile" class="icon-only-btn" aria-label="Remove uploaded file" title="Remove file">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="inputPanelPaste" role="tabpanel" aria-labelledby="inputTabPaste" hidden>
             <label class="sr-only" for="pasteText">Paste your notes</label>
-            <textarea id="pasteText" rows="6" placeholder="Paste lecture notes, a textbook section or a summary"></textarea>
-          </details>
+            <textarea id="pasteText" rows="7" placeholder="Paste lecture notes, a textbook section, or a study summary (at least 80 characters)..."></textarea>
+            <div class="paste-meta">
+              <span id="pasteCount" class="paste-count">0 characters</span>
+              <button type="button" id="clearPaste" class="text-btn small-btn" hidden>Clear</button>
+            </div>
+            <p id="pasteTruncateNote" class="hint warn-text" hidden>Only the first 50,000 characters will be analyzed.</p>
+          </div>
         </fieldset>
 
         <fieldset class="field-group">
-          <legend>Quiz settings</legend>
+          <legend>Quiz configuration</legend>
 
           <div class="field">
-            <label for="numQuestions">Number of questions <output id="numOut" for="numQuestions">5</output></label>
+            <div class="field-label-row">
+              <label for="numQuestions">Questions</label>
+              <output id="numOut" class="val-pill" for="numQuestions">5</output>
+            </div>
             <input type="range" id="numQuestions" min="1" max="10" value="5">
+            <div class="preset-row" aria-label="Quick question count presets">
+              <button type="button" class="preset-btn" data-count="3">3</button>
+              <button type="button" class="preset-btn is-active" data-count="5">5</button>
+              <button type="button" class="preset-btn" data-count="8">8</button>
+              <button type="button" class="preset-btn" data-count="10">10</button>
+            </div>
           </div>
 
           <div class="field">
-            <label for="topic">Focus on a topic <span class="optional">(optional)</span></label>
-            <input type="text" id="topic" maxlength="200" placeholder="e.g. the Calvin cycle" autocomplete="off">
+            <label id="difficultyLabel">Target difficulty</label>
+            <div class="segmented segmented-4" role="radiogroup" aria-labelledby="difficultyLabel" id="difficultyGroup">
+              <button type="button" role="radio" aria-checked="true" data-diff="mixed">Mixed</button>
+              <button type="button" role="radio" aria-checked="false" data-diff="easy">Easy</button>
+              <button type="button" role="radio" aria-checked="false" data-diff="medium">Medium</button>
+              <button type="button" role="radio" aria-checked="false" data-diff="hard">Hard</button>
+            </div>
           </div>
 
-          <div class="field field-switch">
-            <input type="checkbox" id="allowWeb" checked>
-            <label for="allowWeb">
-              Search the web if my notes fall short
-              <span class="hint">Only used when the notes have too little text, or don't cover your topic.</span>
-            </label>
+          <div class="field">
+            <label for="topic">Focus topic <span class="optional">(optional)</span></label>
+            <div class="input-wrap">
+              <input type="text" id="topic" maxlength="200" placeholder="e.g. the Calvin cycle" autocomplete="off">
+              <button type="button" id="clearTopic" class="input-clear" aria-label="Clear focus topic" hidden>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
           </div>
 
-          <div class="field" id="webCountField">
-            <label for="maxWeb">Web results to add <output id="webOut" for="maxWeb">3</output></label>
-            <input type="range" id="maxWeb" min="1" max="5" value="3">
+          <div class="field toggle-card">
+            <div class="toggle-row">
+              <label class="toggle-copy" for="allowWeb">
+                <span class="toggle-title">Web search fallback</span>
+                <span class="hint">Supplement notes only when text is sparse or misses your focus topic.</span>
+              </label>
+              <label class="switch">
+                <input type="checkbox" id="allowWeb" checked>
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="sub-field" id="webCountField">
+              <div class="field-label-row">
+                <label for="maxWeb">Max web results</label>
+                <output id="webOut" class="val-pill" for="maxWeb">3</output>
+              </div>
+              <input type="range" id="maxWeb" min="1" max="5" value="3">
+            </div>
           </div>
         </fieldset>
 
-        <button type="submit" id="generateBtn" class="primary-btn">Generate questions</button>
+        <button type="submit" id="generateBtn" class="primary-btn">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 2.5 11.9 7.6 17 9.5l-5.1 1.9L10 16.5l-1.9-5.1L3 9.5l5.1-1.9L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span id="generateBtnText">Generate questions</span>
+        </button>
       </form>
     </aside>
 
     <section class="workspace" id="workspace" tabindex="-1" aria-live="polite">
+      <!-- Empty state -->
       <div id="emptyState" class="empty">
-        <h2>Your questions will appear here</h2>
-        <p>Add notes on the left and choose Generate questions. Each question comes with four options, a difficulty rating, a quality score and a short explanation.</p>
-        <div class="sample" aria-hidden="true">
-          <p class="sample-q">Which organelle is the site of the Calvin cycle?</p>
+        <div class="empty-hero">
+          <span class="eyebrow">Corrective RAG + Explainable Fuzzy Scoring</span>
+          <h2>Turn dense notes into sharp practice quizzes</h2>
+          <p>Drop a PDF, TXT file, or paste your lecture notes. We retrieve representative passages across the document, craft four-option MCQs with explanations, and score each question's difficulty and quality.</p>
+          <div class="empty-actions">
+            <button type="button" id="emptySampleBtn" class="primary-btn inline-btn">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M6.5 4.5 15.5 10l-9 5.5V4.5Z" fill="currentColor"/>
+              </svg>
+              <span>Try with sample notes</span>
+            </button>
+            <button type="button" id="emptyPasteBtn" class="ghost-btn">Paste notes</button>
+          </div>
+        </div>
+
+        <div class="workflow-grid" aria-label="How it works">
+          <div class="workflow-card">
+            <span class="wf-num">01</span>
+            <h3>MMR Passage Retrieval</h3>
+            <p>Spreads selection across your full notes, with optional web fallback if coverage is thin.</p>
+          </div>
+          <div class="workflow-card">
+            <span class="wf-num">02</span>
+            <h3>Grounded Generation</h3>
+            <p>Produces self-contained 4-option questions with shuffled answers and clear explanations.</p>
+          </div>
+          <div class="workflow-card">
+            <span class="wf-num">03</span>
+            <h3>Fuzzy Quality Audit</h3>
+            <p>Evaluates difficulty, evidence coverage, answer support, and distractor balance.</p>
+          </div>
+        </div>
+
+        <div class="sample-card" aria-hidden="true">
+          <div class="sample-card-head">
+            <span class="q-badge">Sample Preview</span>
+            <div class="sample-pills">
+              <span class="pill pill-med">Medium • 52/100</span>
+              <span class="pill pill-good">Quality 89/100</span>
+            </div>
+          </div>
+          <p class="sample-q">Which region of the chloroplast hosts the light-independent reactions of the Calvin cycle?</p>
           <ul class="sample-opts">
-            <li><span class="bubble">A</span> Mitochondrion</li>
-            <li><span class="bubble is-filled">B</span> Chloroplast stroma</li>
-            <li><span class="bubble">C</span> Golgi apparatus</li>
-            <li><span class="bubble">D</span> Nucleus</li>
+            <li><span class="bubble">A</span> Thylakoid lumen</li>
+            <li class="is-picked"><span class="bubble is-filled">B</span> Chloroplast stroma <span class="tag tag-good">Correct</span></li>
+            <li><span class="bubble">C</span> Outer membrane</li>
+            <li><span class="bubble">D</span> Mitochondrial matrix</li>
           </ul>
         </div>
       </div>
 
+      <!-- Loading state -->
       <div id="loadingState" class="loading" hidden>
-        <h2>Writing your questions</h2>
-        <p>This usually takes 10 to 30 seconds. <span id="elapsed">0s</span> so far.</p>
-        <div class="progress" role="progressbar" aria-label="Generating questions"><span></span></div>
+        <div class="loading-card">
+          <div class="loading-head">
+            <span class="spinner" aria-hidden="true"></span>
+            <div>
+              <h2>Building your practice quiz</h2>
+              <p>Retrieving passages, writing questions, and running fuzzy quality checks. <strong id="elapsed">0s</strong> elapsed.</p>
+            </div>
+          </div>
+          <div class="progress" role="progressbar" aria-label="Generating questions"><span></span></div>
+          <ol class="loading-steps" id="loadingSteps" aria-hidden="true">
+            <li class="is-active">Indexing and chunking your notes</li>
+            <li>Selecting representative passages (Corrective RAG)</li>
+            <li>Drafting MCQs and answer explanations</li>
+            <li>Computing fuzzy difficulty and quality scores</li>
+          </ol>
+        </div>
+
+        <div class="skeleton-list" aria-hidden="true">
+          <div class="skeleton-card">
+            <div class="skel skel-sm"></div>
+            <div class="skel skel-lg"></div>
+            <div class="skel-grid">
+              <div class="skel skel-opt"></div>
+              <div class="skel skel-opt"></div>
+              <div class="skel skel-opt"></div>
+              <div class="skel skel-opt"></div>
+            </div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skel skel-sm"></div>
+            <div class="skel skel-lg"></div>
+            <div class="skel-grid">
+              <div class="skel skel-opt"></div>
+              <div class="skel skel-opt"></div>
+              <div class="skel skel-opt"></div>
+              <div class="skel skel-opt"></div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div id="errorState" class="callout callout-error" role="alert" hidden>
-        <h2 id="errorTitle">Couldn't generate questions</h2>
-        <p id="errorMessage"></p>
+      <!-- Error state -->
+      <div id="errorState" class="callout callout-error error-panel" role="alert" hidden>
+        <div class="error-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M12 7.5v5.5M12 16.2v.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="error-copy">
+          <h2 id="errorTitle">Couldn't generate questions</h2>
+          <p id="errorMessage"></p>
+        </div>
+        <button type="button" id="dismissError" class="ghost-btn small-btn">Dismiss</button>
       </div>
 
+      <!-- Results state -->
       <div id="results" hidden>
         <div class="results-head">
           <div>
@@ -127,22 +320,44 @@
             <p class="results-sub" id="resultsSub"></p>
           </div>
           <div class="export-bar" role="group" aria-label="Export">
-            <button type="button" class="ghost-btn" id="exportTxt">Download TXT</button>
-            <button type="button" class="ghost-btn" id="exportJson">Download JSON</button>
-            <button type="button" class="ghost-btn" id="printBtn">Print</button>
+            <button type="button" class="ghost-btn small-btn" id="exportTxt">TXT</button>
+            <button type="button" class="ghost-btn small-btn" id="exportMd">Markdown</button>
+            <button type="button" class="ghost-btn small-btn" id="exportJson">JSON</button>
+            <button type="button" class="ghost-btn small-btn icon-btn" id="printBtn">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M6 7V3.5h8V7M6 14H4a1.5 1.5 0 0 1-1.5-1.5v-4A1.5 1.5 0 0 1 4 7h12a1.5 1.5 0 0 1 1.5 1.5v4A1.5 1.5 0 0 1 16 14h-2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <rect x="6" y="11.5" width="8" height="5" rx="0.8" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+              <span>Print</span>
+            </button>
           </div>
         </div>
 
-        <dl class="report" id="report"></dl>
-        <p class="report-note" id="reportNote"></p>
-        <details class="sources" id="sourcesBox" hidden>
-          <summary>Evidence sources</summary>
-          <ul id="sourcesList"></ul>
-        </details>
+        <dl class="report-grid" id="report"></dl>
 
-        <div class="tabs" role="tablist" aria-label="Question views">
-          <button type="button" role="tab" id="tabReview" aria-controls="reviewPanel" aria-selected="true">Review</button>
-          <button type="button" role="tab" id="tabQuiz" aria-controls="quizPanel" aria-selected="false" tabindex="-1">Take the quiz</button>
+        <div class="retrieval-banner" id="retrievalBanner">
+          <p class="report-note" id="reportNote"></p>
+          <details class="sources" id="sourcesBox" hidden>
+            <summary>Evidence sources</summary>
+            <ul id="sourcesList"></ul>
+          </details>
+        </div>
+
+        <div class="workspace-bar">
+          <div class="tabs" role="tablist" aria-label="Question views">
+            <button type="button" role="tab" id="tabReview" aria-controls="reviewPanel" aria-selected="true">Review &amp; Quality</button>
+            <button type="button" role="tab" id="tabQuiz" aria-controls="quizPanel" aria-selected="false" tabindex="-1">Take the Quiz</button>
+          </div>
+
+          <div class="review-tools" id="reviewTools">
+            <div class="filter-pills" id="diffFilters" role="group" aria-label="Filter by difficulty">
+              <button type="button" class="filter-pill is-active" data-filter="all">All</button>
+              <button type="button" class="filter-pill" data-filter="Easy">Easy</button>
+              <button type="button" class="filter-pill" data-filter="Medium">Medium</button>
+              <button type="button" class="filter-pill" data-filter="Hard">Hard</button>
+            </div>
+            <button type="button" id="toggleAnswersBtn" class="ghost-btn small-btn" aria-pressed="false">Hide answers</button>
+          </div>
         </div>
 
         <div id="reviewPanel" role="tabpanel" aria-labelledby="tabReview"></div>
@@ -150,6 +365,26 @@
       </div>
     </section>
   </main>
+
+  <!-- History Drawer -->
+  <div id="historyBackdrop" class="drawer-backdrop" hidden></div>
+  <aside id="historyDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="historyTitle" hidden>
+    <div class="drawer-head">
+      <div>
+        <h2 id="historyTitle">Recent quizzes</h2>
+        <p class="drawer-sub">Saved locally in your browser</p>
+      </div>
+      <div class="drawer-head-actions">
+        <button type="button" id="clearHistoryBtn" class="text-btn small-btn">Clear all</button>
+        <button type="button" id="closeHistoryBtn" class="icon-only-btn" aria-label="Close history">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div id="historyList" class="history-list"></div>
+  </aside>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 

@@ -16,6 +16,9 @@ DEFAULT_QUERY = (
 )
 
 
+VALID_DIFFICULTIES = {"mixed", "easy", "medium", "hard"}
+
+
 def generate_quiz(
     notes: str,
     *,
@@ -23,11 +26,15 @@ def generate_quiz(
     allow_web: bool = True,
     max_web_results: int = 3,
     topic: str = "",
+    difficulty: str = "mixed",
     api_key: str = "",
     model_name: str = "gemini-2.5-flash",
     demo: bool = False,
 ) -> Dict[str, Any]:
     started = time.time()
+    difficulty = difficulty.strip().lower() if difficulty else "mixed"
+    if difficulty not in VALID_DIFFICULTIES:
+        difficulty = "mixed"
 
     truncated = len(notes) > MAX_INPUT_CHARS
     notes = notes[:MAX_INPUT_CHARS]
@@ -58,7 +65,7 @@ def generate_quiz(
                 400,
             )
         try:
-            mcqs = generate_mcqs(evidence, num_questions, api_key, model_name)
+            mcqs = generate_mcqs(evidence, num_questions, api_key, model_name, difficulty=difficulty)
         except Exception as exc:  # noqa: BLE001 - mapped to a user-facing message
             raise classify_error(exc, model_name)
 
@@ -96,6 +103,7 @@ def generate_quiz(
             "truncated": truncated,
             "max_input_chars": MAX_INPUT_CHARS,
             "topic": topic,
+            "difficulty": difficulty,
             "demo": demo,
             "seconds": round(time.time() - started, 1),
         },
